@@ -157,7 +157,7 @@ function renderFinanceSummary() {
   $('#profit-total').textContent = currency.format(totals.profit);
   $('#allocated-total').textContent = currency.format(totals.allocated);
   $('#remaining-profit').textContent = `${currency.format(totals.remaining)} remains`;
-  $('#allocation-profit-base').textContent = `${currency.format(Math.max(totals.profit, 0))} available`;
+  $('#allocation-profit-base').textContent = `${currency.format(Math.max(totals.remaining, 0))} unallocated`;
   updateAllocationTotals();
 }
 
@@ -314,16 +314,16 @@ async function deleteTransaction(entry) {
   await loadFinances();
 }
 
-function addAllocationLine(recipient = '', percentage = '') {
+function addAllocationLine(recipient = '', amount = '') {
   const row = document.createElement('div');
   row.className = 'allocation-line';
-  row.innerHTML = `<input class="allocation-recipient" required aria-label="Allocation recipient or purpose" placeholder="e.g. Tax reserve">
-    <div class="percentage-input"><input class="allocation-percent" type="number" min="0.1" max="100" step="0.1" required aria-label="Allocation percentage" placeholder="0"><span>%</span></div>
-    <output class="allocation-line-amount">R0.00</output>
+  row.innerHTML = `<input class="allocation-recipient" aria-label="Allocation recipient or purpose" placeholder="e.g. Tax reserve">
+    <div class="amount-input"><span>R</span><input class="allocation-value" type="number" min="0.01" step="0.01" aria-label="Allocation amount in rand" placeholder="0.00"></div>
+    <output class="allocation-line-percentage">0%</output>
     <button class="icon-button danger" type="button" aria-label="Remove allocation line">×</button>`;
   row.querySelector('.allocation-recipient').value = recipient;
-  row.querySelector('.allocation-percent').value = percentage;
-  row.querySelector('.allocation-percent').addEventListener('input', updateAllocationTotals);
+  row.querySelector('.allocation-value').value = amount;
+  row.querySelector('.allocation-value').addEventListener('input', updateAllocationTotals);
   row.querySelector('button').addEventListener('click', () => { row.remove(); updateAllocationTotals(); });
   $('#allocation-items').append(row);
   updateAllocationTotals();
@@ -332,15 +332,18 @@ function addAllocationLine(recipient = '', percentage = '') {
 function updateAllocationTotals() {
   const profit = Math.max(financeTotals().profit, 0);
   const lines = [...document.querySelectorAll('.allocation-line')];
-  let percentage = 0;
+  let amount = 0;
   lines.forEach((line) => {
-    const value = Number(line.querySelector('.allocation-percent').value || 0);
-    percentage += value;
-    line.querySelector('.allocation-line-amount').textContent = currency.format(profit * value / 100);
+    const value = Number(line.querySelector('.allocation-value').value || 0);
+    amount += value;
+    line.querySelector('.allocation-line-percentage').textContent = `${profit > 0 ? (value / profit * 100).toFixed(1) : '0.0'}%`;
   });
+  const percentage = profit > 0 ? amount / profit * 100 : 0;
   $('#allocation-percentage').textContent = `${percentage.toFixed(1)}%`;
-  $('#allocation-amount').textContent = currency.format(profit * percentage / 100);
-  $('#allocation-percentage').classList.toggle('over-limit', percentage > 100);
+  $('#allocation-amount').textContent = currency.format(amount);
+  const overLimit = amount > Math.max(financeTotals().remaining, 0);
+  $('#allocation-amount').classList.toggle('over-limit', overLimit);
+  $('#allocation-percentage').classList.toggle('over-limit', overLimit);
 }
 
 $('#add-allocation-item').addEventListener('click', () => addAllocationLine());
@@ -352,13 +355,15 @@ $('#allocation-form').addEventListener('submit', async (event) => {
   if (totals.profit <= 0) { showFinanceMessage('There is no positive profit available to allocate for this month.', 'error'); return; }
   const items = [...document.querySelectorAll('.allocation-line')].map((line) => ({
     recipient: line.querySelector('.allocation-recipient').value.trim(),
-    percentage: Number(line.querySelector('.allocation-percent').value)
-  }));
-  const percentageTotal = items.reduce((sum, item) => sum + item.percentage, 0);
-  if (!items.length || percentageTotal <= 0 || percentageTotal > 100) {
-    showFinanceMessage('Add at least one allocation and keep the total at or below 100%.', 'error'); return;
+    amount: Number(line.querySelector('.allocation-value').value)
+  })).filter((item) => item.amount > 0);
+  const amountTotal = items.reduce((sum, item) => sum + item.amount, 0);
+  if (!items.length || amountTotal <= 0) {
+    showFinanceMessage('Add at least one allocation amount greater than R0.00.', 'error'); return;
   }
-  const amountTotal = totals.profit * percentageTotal / 100;
+  if (items.some((item) => !item.recipient)) {
+    showFinanceMessage('Give each allocation amount a recipient or purpose.', 'error'); return;
+  }
   if (amountTotal > totals.remaining + 0.01) {
     showFinanceMessage(`Only ${currency.format(Math.max(totals.remaining, 0))} remains unallocated for this month.`, 'error'); return;
   }
@@ -375,8 +380,8 @@ $('#allocation-form').addEventListener('submit', async (event) => {
   const { error: itemsError } = await supabase.from('profit_allocation_items').insert(items.map((item) => ({
     allocation_id: allocation.id,
     recipient: item.recipient,
-    percentage: item.percentage,
-    amount: totals.profit * item.percentage / 100
+    percentage: item.amount / totals.profit * 100,
+    amount: item.amount
   })));
   if (itemsError) {
     await supabase.from('profit_allocations').delete().eq('id', allocation.id);
@@ -384,9 +389,9 @@ $('#allocation-form').addEventListener('submit', async (event) => {
   }
   event.target.reset();
   $('#allocation-items').innerHTML = '';
-  addAllocationLine('Owner distribution', 50);
-  addAllocationLine('Tax reserve', 25);
-  addAllocationLine('Business reinvestment', 25);
+  addAllocationLine('Owner distribution');
+  addAllocationLine('Tax reserve');
+  addAllocationLine('Business reinvestment');
   showFinanceMessage('Profit allocation saved.');
   await loadFinances();
 });
@@ -442,9 +447,9 @@ $('#finance-month').value = monthValue();
 $('#transaction-date').value = todayValue();
 $('#budget-month').value = shiftMonth(monthValue(), 1);
 updateBudgetMonthLimits();
-addAllocationLine('Owner distribution', 50);
-addAllocationLine('Tax reserve', 25);
-addAllocationLine('Business reinvestment', 25);
+addAllocationLine('Owner distribution');
+addAllocationLine('Tax reserve');
+addAllocationLine('Business reinvestment');
 $('#finance-month').addEventListener('change', loadFinances);
 $('#budget-horizon').addEventListener('change', async () => {
   updateBudgetMonthLimits();
