@@ -16,6 +16,9 @@ const isLocalPreview = ['localhost', '127.0.0.1'].includes(window.location.hostn
 let transactions = [];
 let allocations = [];
 let budgets = [];
+let accountSettings = null;
+let balanceTransactions = [];
+let balanceAllocations = [];
 
 function monthValue(date = new Date()) {
   const offset = date.getTimezoneOffset();
@@ -161,6 +164,45 @@ function renderFinanceSummary() {
   updateAllocationTotals();
 }
 
+function renderAccountBalance() {
+  const openingBalance = Number(accountSettings?.opening_balance || 0);
+  const openingDate = accountSettings?.opening_date || null;
+  const includedTransactions = balanceTransactions.filter((entry) => !openingDate || entry.transaction_date >= openingDate);
+  const includedAllocations = balanceAllocations.filter((entry) => !openingDate || entry.allocation_date >= openingDate);
+  const income = includedTransactions.filter((entry) => entry.type === 'income').reduce((sum, entry) => sum + Number(entry.amount), 0);
+  const expenses = includedTransactions.filter((entry) => entry.type === 'expense').reduce((sum, entry) => sum + Number(entry.amount), 0);
+  const allocated = includedAllocations.reduce((sum, entry) => sum + Number(entry.total_allocated), 0);
+  const balance = openingBalance + income - expenses - allocated;
+  $('#account-balance-total').textContent = currency.format(balance);
+  $('#account-balance-total').classList.toggle('negative', balance < 0);
+  if (accountSettings) {
+    const date = new Date(`${openingDate}T00:00:00`).toLocaleDateString('en-ZA');
+    $('#account-balance-note').textContent = `${currency.format(openingBalance)} opening balance from ${date} + income − expenses − profit allocations`;
+    $('#opening-balance').value = openingBalance.toFixed(2);
+    $('#opening-balance-date').value = openingDate;
+  } else {
+    $('#account-balance-note').textContent = 'Income − expenses − profit allocations across all recorded activity. Set an opening balance for an accurate bank figure.';
+  }
+}
+
+async function loadAccountBalance() {
+  if (isLocalPreview) { renderAccountBalance(); return; }
+  const [settingsResult, transactionsResult, allocationsResult] = await Promise.all([
+    supabase.from('finance_account_settings').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('financial_transactions').select('type, amount, transaction_date'),
+    supabase.from('profit_allocations').select('total_allocated, allocation_date')
+  ]);
+  if (settingsResult.error || transactionsResult.error || allocationsResult.error) {
+    $('#account-balance-total').textContent = 'Setup required';
+    $('#account-balance-note').textContent = 'Run the updated finance-setup.sql in Supabase to enable the account balance.';
+    return;
+  }
+  accountSettings = settingsResult.data || null;
+  balanceTransactions = transactionsResult.data || [];
+  balanceAllocations = allocationsResult.data || [];
+  renderAccountBalance();
+}
+
 async function loadFinances() {
   const { start, end } = monthBounds($('#finance-month').value);
   const [transactionResult, allocationResult] = await Promise.all([
@@ -177,6 +219,7 @@ async function loadFinances() {
   renderTransactions();
   renderAllocationHistory();
   renderFinanceSummary();
+  await loadAccountBalance();
 }
 
 function budgetTotals() {
@@ -283,6 +326,24 @@ async function deleteBudgetItem(entry) {
   showBudgetMessage('Forecast item deleted.');
   await loadBudgets();
 }
+
+$('#account-balance-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (isLocalPreview) { showFinanceMessage('This preview uses sample figures. Sign in on the live site to save the opening balance.', 'error'); return; }
+  const { data: { user } } = await supabase.auth.getUser();
+  const payload = {
+    id: 1,
+    opening_balance: Number($('#opening-balance').value),
+    opening_date: $('#opening-balance-date').value,
+    updated_at: new Date().toISOString(),
+    updated_by: user?.email || null
+  };
+  const { error } = await supabase.from('finance_account_settings').upsert(payload, { onConflict: 'id' });
+  if (error) { showFinanceMessage(error.message, 'error'); return; }
+  document.querySelector('.balance-settings').open = false;
+  showFinanceMessage('Opening account balance saved.');
+  await loadAccountBalance();
+});
 
 $('#transaction-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -445,6 +506,8 @@ $('#sign-out').addEventListener('click', async () => {
 
 $('#finance-month').value = monthValue();
 $('#transaction-date').value = todayValue();
+$('#opening-balance-date').value = todayValue();
+$('#opening-balance-date').max = todayValue();
 $('#budget-month').value = shiftMonth(monthValue(), 1);
 updateBudgetMonthLimits();
 addAllocationLine('Owner distribution');
@@ -476,6 +539,9 @@ if (isLocalPreview) {
       { recipient: 'Business reinvestment', percentage: 20, amount: 1256.20 }
     ]
   }];
+  accountSettings = { opening_balance: 12000, opening_date: `${monthValue()}-01` };
+  balanceTransactions = transactions;
+  balanceAllocations = allocations;
   budgets = [
     { id: 'budget-1', period_month: `${shiftMonth(monthValue(), 1)}-01`, type: 'expense', amount: 400, category: 'Software', description: 'Codex subscription' },
     { id: 'budget-2', period_month: `${shiftMonth(monthValue(), 1)}-01`, type: 'expense', amount: 300, category: 'Domains', description: 'Upcoming domain renewals' },
@@ -490,6 +556,7 @@ if (isLocalPreview) {
   renderTransactions();
   renderAllocationHistory();
   renderFinanceSummary();
+  renderAccountBalance();
   showFinanceMessage('Preview mode — the figures below are examples and will not be saved.');
 } else {
   await supabase.auth.signOut({ scope: 'local' });

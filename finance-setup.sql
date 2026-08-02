@@ -55,10 +55,19 @@ create table if not exists public.budget_forecasts (
 create index if not exists budget_forecasts_period_idx
 on public.budget_forecasts (period_month asc);
 
+create table if not exists public.finance_account_settings (
+  id smallint primary key default 1 check (id = 1),
+  opening_balance numeric(12,2) not null default 0,
+  opening_date date not null default current_date,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+
 alter table public.financial_transactions enable row level security;
 alter table public.profit_allocations enable row level security;
 alter table public.profit_allocation_items enable row level security;
 alter table public.budget_forecasts enable row level security;
+alter table public.finance_account_settings enable row level security;
 
 create or replace function public.is_mr_web_staff()
 returns boolean
@@ -147,3 +156,16 @@ using (public.is_mr_web_staff()) with check (public.is_mr_web_staff());
 drop policy if exists "Approved staff can delete budget forecasts" on public.budget_forecasts;
 create policy "Approved staff can delete budget forecasts"
 on public.budget_forecasts for delete to authenticated using (public.is_mr_web_staff());
+
+drop policy if exists "Approved staff can view account settings" on public.finance_account_settings;
+create policy "Approved staff can view account settings"
+on public.finance_account_settings for select to authenticated using (public.is_mr_web_staff());
+
+drop policy if exists "Approved staff can add account settings" on public.finance_account_settings;
+create policy "Approved staff can add account settings"
+on public.finance_account_settings for insert to authenticated with check (public.is_mr_web_staff());
+
+drop policy if exists "Approved staff can update account settings" on public.finance_account_settings;
+create policy "Approved staff can update account settings"
+on public.finance_account_settings for update to authenticated
+using (public.is_mr_web_staff()) with check (public.is_mr_web_staff());
