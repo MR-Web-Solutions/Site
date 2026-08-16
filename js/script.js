@@ -18,6 +18,7 @@ const form = document.querySelector('form');
 if (form) {
   const selectedPackage = new URLSearchParams(window.location.search).get('package');
   const serviceSelect = document.querySelector('#service');
+  if (serviceSelect && !Array.from(serviceSelect.options).some((item) => item.value === 'Portfolio Website')) serviceSelect.add(new Option('Portfolio Website', 'Portfolio Website'), 1);
   const messageField = document.querySelector('#message');
   const formMessage = document.querySelector('.form-message');
   if (selectedPackage && serviceSelect) {
