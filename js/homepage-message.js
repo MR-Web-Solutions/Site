@@ -6,7 +6,7 @@ if (hero) {
   hero.querySelector('.hero-actions .button').innerHTML = 'Tell us what you need →';
   hero.querySelector('.hero-actions .button').href = 'contact.html';
   hero.querySelector('.hero-actions .button.alt').textContent = 'See how we can help';
-  hero.querySelector('.trust').innerHTML = '<span><b>Clear pricing</b>before we begin</span><span><b>Built for</b>your business</span><span><b>Support</b>when you need it</span>';
+  hero.querySelector('.trust')?.remove();
 }
 const heading = document.querySelector('.section-heading');
 if (heading) {
