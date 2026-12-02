@@ -14,3 +14,10 @@ pricingSection.innerHTML = `
     <div class="cta-wrap" style="margin-top:32px"><div><div class="eyebrow">Have a specific system in mind?</div><h2>Tell us what you want to build.</h2></div><a class="button" href="contact.html">Get a tailored quotation →</a></div>
   </div>`;
 document.querySelector('.refresh-section')?.before(pricingSection);
+document.title = 'Packaging & Pricing | MR Web Solutions';
+const packageHero = document.querySelector('.page-hero');
+if (packageHero) {
+  packageHero.querySelector('.eyebrow').textContent = 'Packaging & Pricing';
+  packageHero.querySelector('h1').textContent = 'Clear options. Clear pricing.';
+  packageHero.querySelector('p').textContent = 'Choose a website package or explore a tailored system, digital tool, automation or support solution for your business.';
+}

@@ -37,3 +37,17 @@
 .solution-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}.solution-card{padding:25px;border:1px solid var(--line);border-radius:18px;background:#fff}.solution-card h3{font-size:1.35rem;margin:8px 0}.solution-card p{color:var(--muted);font-size:.9rem}.solution-table{width:100%;border-collapse:collapse;font-size:.88rem}.solution-table th,.solution-table td{padding:10px 0;border-bottom:1px solid var(--line);text-align:left}.solution-table th{color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}.solution-table td:not(:first-child),.solution-table th:not(:first-child){text-align:right}.solution-note{margin:25px 0 0;padding:18px;border-radius:14px;background:#fff;color:#46617d}.solution-note strong{color:var(--ink)}
 @media(max-width:980px){.cards.services-overview{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:780px){.cards.services-overview,.solution-grid{grid-template-columns:1fr}.service-division{padding:25px}.service-division ul{columns:1}.service-division-header{gap:13px}.solution-table{font-size:.8rem}.solution-table th,.solution-table td{padding:9px 4px}}
+/* Mobile-first refinement for the customer journey. */
+@media(max-width:780px){
+  .container{width:min(100% - 28px,1120px)}
+  .nav{height:64px}.brand{font-size:.78rem;gap:8px}.brand img{width:42px;height:34px}.menu-button{padding:10px;font-size:1.65rem}
+  .nav-links{top:64px;padding:14px;gap:4px}.nav-links a{width:100%;padding:10px 8px}.nav-links .button{justify-content:center;margin-top:7px}
+  .hero{padding:50px 0 44px}.hero-grid{gap:24px}.hero h1{font-size:clamp(2.35rem,12vw,3.15rem);letter-spacing:-.055em;margin:9px 0 16px}.hero p{font-size:1rem;line-height:1.6}.hero-logo{max-width:170px;justify-self:center;border-radius:18px}.hero-actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:25px}.hero-actions .button{justify-content:center}
+  .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:27px;font-size:.7rem}.trust b{font-size:1rem;line-height:1.1;margin-bottom:4px}
+  .strip{padding:11px 0}.strip-inner{font-size:.64rem;gap:12px}.section{padding:52px 0}.section-heading{margin-bottom:28px}.section-heading h2{font-size:clamp(1.85rem,9vw,2.45rem);letter-spacing:-.055em}.section-heading p{font-size:.95rem}
+  .card,.service-division,.solution-card{border-radius:16px}.cards.services-overview{gap:13px}.cards.services-overview .card{padding:21px}.card h3{margin-top:16px;font-size:1.18rem}.card p{font-size:.9rem}
+  .service-division{padding:21px;scroll-margin-top:76px}.service-division-header{align-items:center}.service-division h2{font-size:1.38rem}.service-division p{font-size:.92rem}.service-division .button{width:100%;justify-content:center}
+  .page-hero{padding:54px 0}.page-hero h1{font-size:clamp(2.25rem,11vw,3.1rem);letter-spacing:-.055em}.page-hero p{font-size:.98rem}
+  .pricing-card,.care-card{padding:22px}.pricing-card.featured{transform:none}.price{font-size:1.55rem}.pricing-note,.solution-note{margin-top:18px;padding:15px;text-align:left}.solution-grid{gap:14px}.solution-card{padding:18px;overflow-x:auto}.solution-card h3{font-size:1.2rem}.solution-table{min-width:390px;font-size:.76rem}
+  .cta{padding:48px 0}.cta h2{font-size:clamp(1.9rem,9vw,2.5rem)}.cta-wrap{gap:20px}.cta-wrap .button{width:100%;justify-content:center}.footer{padding:35px 0 20px}.footer-top{gap:20px}.footer-links{gap:8px 15px}.whatsapp-float{right:14px;bottom:14px}
+}

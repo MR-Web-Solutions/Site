@@ -56,3 +56,7 @@ if (footerLinks && !footerLinks.querySelector('[href="faq.html"]')) {
   const contactLink = footerLinks.querySelector('[href="contact.html"]');
   footerLinks.insertBefore(faqLink, contactLink || null);
 }
+
+document.querySelectorAll('a[href="packages.html"]').forEach((link) => {
+  link.textContent = 'Packaging & Pricing';
+});
